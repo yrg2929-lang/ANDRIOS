@@ -52,6 +52,6 @@ module.exports = async (req, res) => {
     res.status(400).json({ error: 'Acción desconocida' });
   } catch (e) {
     console.error(e);
-    res.status(500).json({ error: 'No se pudo. Revisa que el nombre del revendedor exista y no esté repetido.' });
+    res.status(500).json({ error: String(e.cause || e.message) });
   }
 };
