@@ -1,0 +1,30 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Andrios Importadora | Mis tarjetas</title>
+<style>
+:root{--f:#eef2f7;--c:#fff;--t:#10233f;--a:#1557c0;--b:#c5cfdd}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--f:#0e1726;--c:#18253a;--t:#e8eef8;--a:#3d7fe0;--b:#34455f}}
+body{margin:0;background:var(--f);color:var(--t);font:16px system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:16px}
+input,button{font:inherit;box-sizing:border-box;width:100%;padding:12px;margin:4px 0;border-radius:8px;border:1px solid var(--b);background:var(--c);color:var(--t)}
+button{background:var(--a);color:#fff;border:0;font-weight:600}
+article{background:var(--c);padding:12px;border-radius:10px;margin:10px 0}
+[hidden]{display:none}
+</style></head><body><main>
+<h1>Andrios Importadora</h1>
+<section id="entrar"><p>Escribe tu clave para ver tus tarjetas.</p><input id="clave" type="password" placeholder="Tu clave"><button onclick="entrar()">Entrar</button></section>
+<section id="panel" hidden>
+<div id="admin" hidden>
+<h2>Nuevo revendedor</h2><input id="nombre" placeholder="Nombre"><button onclick="revendedor()">Crear clave</button>
+<h2>Crear tarjetas</h2><input id="cantidad" type="number" placeholder="Cuántas (máximo 200)"><input id="para" placeholder="Revendedor (opcional)"><button onclick="crear()">Crear tarjetas</button>
+<button onclick="csv()">Descargar lista para imprimir (CSV)</button>
+</div>
+<h2>Tarjetas</h2><input id="buscar" placeholder="Buscar código, ej. A0001" oninput="pintar()"><div id="lista"></div>
+</section></main>
+<script>
+const $=id=>document.getElementById(id);let tarjetas=[];
+async function api(d){const r=await fetch('/api/panel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...d,clave:$('clave').value.trim()})});const j=await r.json();if(!r.ok){alert(j.error);throw 0}return j}
+async function entrar(){const j=await api({accion:'ver'});tarjetas=j.tarjetas;$('admin').hidden=!j.admin;$('entrar').hidden=true;$('panel').hidden=false;pintar()}
+function pintar(){const q=$('buscar').value.toUpperCase();$('lista').replaceChildren(...tarjetas.filter(t=>t.codigo.includes(q)).slice(0,100).map(t=>{const a=document.createElement('article'),h=document.createElement('b'),i=document.createElement('input'),b=document.createElement('button');h.textContent=t.codigo+(t.revendedor?' ('+t.revendedor+')':'');i.value=t.destino||'';i.placeholder='Pega el link del negocio';b.textContent='Guardar';b.onclick=async()=>{const j=await api({accion:'guardar',codigo:t.codigo,destino:i.value.trim()});t.destino=i.value=j.destino;b.textContent='Guardado'};a.append(h,i,b);return a}))}
+async function revendedor(){const j=await api({accion:'revendedor',nombre:$('nombre').value.trim()});prompt('Copia esta clave y mándasela. No se vuelve a mostrar.',j.nueva)}
+async function crear(){await api({accion:'crear',cantidad:+$('cantidad').value,para:$('para').value.trim()});await entrar()}
+function csv(){const s='codigo,url\n'+tarjetas.map(t=>t.codigo+','+location.origin+'/t/'+t.codigo).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/csv'}));a.download='tarjetas.csv';a.click()}
+</script></body></html>
